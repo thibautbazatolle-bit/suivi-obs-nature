@@ -1,0 +1,173 @@
+{
+ "version": "18",
+ "source": "TAXREFv18.txt",
+ "generated": "2026-12-09",
+ "tree": [
+  {
+   "id": "animaux",
+   "label": "Animaux",
+   "icon": "🦊",
+   "children": [
+    {
+     "id": "oiseaux",
+     "label": "Oiseaux",
+     "icon": "🐦",
+     "file": "oiseaux.json",
+     "n": 692
+    },
+    {
+     "id": "mammiferes",
+     "label": "Mammifères",
+     "icon": "🦔",
+     "file": "mammiferes.json",
+     "n": 172
+    },
+    {
+     "id": "insectes",
+     "label": "Insectes",
+     "icon": "🐞",
+     "children": [
+      {
+       "id": "rhopaloceres",
+       "label": "Rhopalocères",
+       "icon": "🦋",
+       "hint": "papillons de jour",
+       "file": "rhopaloceres.json",
+       "n": 268
+      },
+      {
+       "id": "heteroceres",
+       "label": "Hétérocères",
+       "icon": "🌙",
+       "hint": "papillons de nuit",
+       "file": "heteroceres.json",
+       "n": 5440
+      },
+      {
+       "id": "libellules",
+       "label": "Libellules",
+       "icon": "🪰",
+       "hint": "libellules et demoiselles",
+       "file": "libellules.json",
+       "n": 97
+      },
+      {
+       "id": "orthopteres",
+       "label": "Orthoptères",
+       "icon": "🦗",
+       "hint": "criquets, sauterelles, grillons",
+       "file": "orthopteres.json",
+       "n": 235
+      },
+      {
+       "id": "autres_insectes",
+       "label": "Autres insectes",
+       "icon": "🐝",
+       "file": "autres_insectes.json",
+       "n": 36483
+      }
+     ],
+     "n": 42523
+    },
+    {
+     "id": "araignees",
+     "label": "Araignées",
+     "icon": "🕷️",
+     "file": "araignees.json",
+     "n": 1709
+    },
+    {
+     "id": "reptiles",
+     "label": "Reptiles",
+     "icon": "🦎",
+     "file": "reptiles.json",
+     "n": 79
+    },
+    {
+     "id": "amphibiens",
+     "label": "Amphibiens",
+     "icon": "🐸",
+     "file": "amphibiens.json",
+     "n": 47
+    },
+    {
+     "id": "mollusques",
+     "label": "Mollusques",
+     "icon": "🐌",
+     "children": [
+      {
+       "id": "mollusques_continentaux",
+       "label": "Terrestres et eau douce",
+       "icon": "🐌",
+       "file": "mollusques_continentaux.json",
+       "n": 729
+      },
+      {
+       "id": "mollusques_marins",
+       "label": "Marins",
+       "icon": "🐚",
+       "file": "mollusques_marins.json",
+       "n": 1869
+      }
+     ],
+     "n": 2598
+    },
+    {
+     "id": "autres_animaux",
+     "label": "Autres animaux",
+     "icon": "🦀",
+     "hint": "poissons, crustacés, mille-pattes…",
+     "file": "autres_animaux.json",
+     "n": 17722
+    }
+   ],
+   "n": 65542
+  },
+  {
+   "id": "vegetaux",
+   "label": "Végétaux",
+   "icon": "🌿",
+   "children": [
+    {
+     "id": "arbres",
+     "label": "Arbres et arbustes",
+     "icon": "🌳",
+     "file": "arbres.json",
+     "n": 1703
+    },
+    {
+     "id": "fleurs",
+     "label": "Plantes à fleurs",
+     "icon": "🌼",
+     "hint": "plantes herbacées",
+     "file": "fleurs.json",
+     "n": 8225
+    },
+    {
+     "id": "herbes",
+     "label": "Herbes",
+     "icon": "🌾",
+     "hint": "graminées, joncs, laîches",
+     "file": "herbes.json",
+     "n": 1146
+    },
+    {
+     "id": "fougeres",
+     "label": "Fougères et prêles",
+     "icon": "🌱",
+     "file": "fougeres.json",
+     "n": 201
+    },
+    {
+     "id": "mousses",
+     "label": "Mousses",
+     "icon": "🟩",
+     "hint": "mousses et hépatiques",
+     "file": "mousses.json",
+     "n": 1328
+    }
+   ],
+   "n": 12603
+  }
+ ]
+}
