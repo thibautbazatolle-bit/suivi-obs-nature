@@ -260,7 +260,7 @@ async function renderSaisir() {
   if (S.chosen) return renderForm();
   const cur = S.path.length ? S.nodes[S.path.at(-1)] : null;
   if (!cur) {
-    main.innerHTML = `<h2>Qu'avez-vous observé ?</h2><div class="grid big">${S.index.tree.map((n) => tile(n, true)).join("")}</div>`;
+    main.innerHTML = `<img src="icons/rat.png" alt="" class="home-rat"><h2 style="text-align:center">Qu'avez-vous observé ?</h2><div class="grid big">${S.index.tree.map((n) => tile(n, true)).join("")}</div>`;
     return;
   }
   if (cur.children) {
