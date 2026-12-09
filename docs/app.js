@@ -181,6 +181,8 @@ const SB = {
   async api(path, opts = {}) { return SB.raw(path, { ...opts, token: await SB.token() }); },
   sendCode: (email) => SB.raw(`/auth/v1/otp?redirect_to=${encodeURIComponent(location.origin + location.pathname)}`, { method: "POST", body: { email, create_user: true } }),
   async verify(email, token) { const d = await SB.raw("/auth/v1/verify", { method: "POST", body: { type: "email", email, token } }); SB.setSession(d); },
+  async login(email, password) { const d = await SB.raw("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } }); SB.setSession(d); },
+  setPassword: (password) => SB.api("/auth/v1/user", { method: "PUT", body: { password } }),
 };
 
 let syncing = false;
@@ -449,24 +451,34 @@ function exportCSV(year) {
 }
 
 /* -------- Réglages */
-let loginStep = { email: store.get("email", ""), sent: false, busy: false, err: "" };
+let loginStep = { email: store.get("email", ""), sent: false, busy: false, err: "", info: "", fromLink: false };
 function renderReglages() {
   if (S.tab !== "reglages") return;
   const total = S.rows.length;
   const compte = !SB.ok()
     ? `<p class="note">La base en ligne n'est pas encore configurée : vos observations sont gardées sur ce téléphone et seront envoyées dès que la connexion sera en place.</p>`
     : S.session
-      ? `<p>Connectée : <b>${esc(S.session.email || "")}</b></p>
+      ? `${loginStep.fromLink ? `<p class="note" style="color:var(--vert-2);font-size:15px"><b>Connectée ✔</b> Choisissez maintenant un mot de passe ci-dessous : il vous servira à vous connecter dans l'app installée sur votre téléphone.</p>` : ""}
+         <p>Connectée : <b>${esc(S.session.email || "")}</b></p>
          <p class="note">${esc(S.syncMsg)}${S.outbox.length ? ` · ${S.outbox.length} opération(s) en attente` : ""}</p>
          <button class="btn small" data-act="sync">Synchroniser maintenant</button>
-         <button class="btn sec small" data-act="logout">Se déconnecter</button>`
-      : `<p class="note">Connectez-vous pour sauvegarder vos observations en ligne et les retrouver sur tous vos appareils. Vous recevrez un code par e-mail.</p>
-         <input id="email" class="input" type="email" placeholder="adresse e-mail" value="${esc(loginStep.email)}" autocomplete="email">
-         ${loginStep.sent ? `<input id="code" class="input" style="margin-top:10px;letter-spacing:4px" inputmode="numeric" autocomplete="one-time-code" placeholder="code reçu par e-mail">
-            <button class="btn small" data-act="verify" ${loginStep.busy ? "disabled" : ""}>Valider le code</button>
-            <p class="note">Vous pouvez aussi simplement cliquer sur le lien reçu par e-mail.</p>`
-          : `<button class="btn small" data-act="sendcode" ${loginStep.busy ? "disabled" : ""}>Recevoir un code</button>`}
+         <label class="fld" for="newpw">Définir ou changer mon mot de passe</label>
+         <input id="newpw" class="input" type="password" autocomplete="new-password" placeholder="6 caractères minimum">
+         <button class="btn sec small" data-act="setpw" ${loginStep.busy ? "disabled" : ""}>Enregistrer le mot de passe</button>
+         ${loginStep.info ? `<p class="note" style="color:var(--vert-2)">${esc(loginStep.info)}</p>` : ""}
          ${loginStep.err ? `<p class="note" style="color:var(--rouge)">${esc(loginStep.err)}</p>` : ""}
+         <button class="btn sec small" data-act="logout">Se déconnecter</button>`
+      : `<p class="note">Connectez-vous pour sauvegarder vos observations en ligne et les retrouver sur tous vos appareils.</p>
+         <input id="email" class="input" type="email" placeholder="adresse e-mail" value="${esc(loginStep.email)}" autocomplete="username">
+         <input id="pw" class="input" style="margin-top:10px" type="password" placeholder="mot de passe" autocomplete="current-password">
+         <button class="btn small" data-act="login" ${loginStep.busy ? "disabled" : ""}>Se connecter</button>
+         ${loginStep.err ? `<p class="note" style="color:var(--rouge)">${esc(loginStep.err)}</p>` : ""}
+         ${loginStep.info ? `<p class="note" style="color:var(--vert-2)">${esc(loginStep.info)}</p>` : ""}
+         <div class="section-title">Pas encore de mot de passe ?</div>
+         <p class="note">Recevez un lien par e-mail, ouvrez-le : vous serez connectée dans le navigateur et pourrez y choisir un mot de passe.</p>
+         <button class="btn sec small" data-act="sendcode" ${loginStep.busy ? "disabled" : ""}>Recevoir un lien de connexion</button>
+         ${loginStep.sent ? `<input id="code" class="input" style="margin-top:10px;letter-spacing:4px" inputmode="numeric" autocomplete="one-time-code" placeholder="code (si l'e-mail en contient un)">
+            <button class="btn sec small" data-act="verify" ${loginStep.busy ? "disabled" : ""}>Valider le code</button>` : ""}
          ${S.outbox.length ? `<p class="note">${S.outbox.length} observation(s) enregistrée(s) sur ce téléphone, en attente d'envoi.</p>` : ""}`;
   main.innerHTML = `<h2>Réglages</h2>
     <div class="card"><div class="section-title" style="margin-top:0">Compte et sauvegarde</div>${compte}</div>
@@ -535,15 +547,31 @@ document.addEventListener("click", async (e) => {
     case "logout": S.session = null; save(); setSync("off", "Non connecté"); renderReglages(); break;
     case "sendcode": {
       loginStep.email = $("#email").value.trim(); store.set("email", loginStep.email);
-      if (!loginStep.email) return;
-      loginStep.busy = true; loginStep.err = ""; renderReglages();
-      try { await SB.sendCode(loginStep.email); loginStep.sent = true; } catch (err) { loginStep.err = err.message; }
+      if (!loginStep.email) { loginStep.err = "Indiquez votre adresse e-mail"; return renderReglages(); }
+      loginStep.busy = true; loginStep.err = ""; loginStep.info = ""; renderReglages();
+      try { await SB.sendCode(loginStep.email); loginStep.sent = true; loginStep.info = "E-mail envoyé : ouvrez le lien qu'il contient."; } catch (err) { loginStep.err = frErr(err.message); }
+      loginStep.busy = false; renderReglages(); break;
+    }
+    case "login": {
+      loginStep.email = $("#email").value.trim(); store.set("email", loginStep.email);
+      const pw = $("#pw").value;
+      if (!loginStep.email || !pw) { loginStep.err = "Indiquez votre e-mail et votre mot de passe"; return renderReglages(); }
+      loginStep.busy = true; loginStep.err = ""; loginStep.info = ""; renderReglages();
+      try { await SB.login(loginStep.email, pw); toast("Connectée ✔"); sync(); } catch (err) { loginStep.err = frErr(err.message); }
+      loginStep.busy = false; renderReglages(); break;
+    }
+    case "setpw": {
+      const pw = $("#newpw").value;
+      if (pw.length < 6) { loginStep.err = "6 caractères minimum"; return renderReglages(); }
+      loginStep.busy = true; loginStep.err = ""; loginStep.info = ""; renderReglages();
+      try { await SB.setPassword(pw); loginStep.fromLink = false; loginStep.info = "Mot de passe enregistré ✔ Vous pouvez maintenant vous connecter dans l'app installée."; }
+      catch (err) { loginStep.err = frErr(err.message); }
       loginStep.busy = false; renderReglages(); break;
     }
     case "verify": {
       const code = $("#code").value.replace(/\s/g, ""); if (!code) return;
       loginStep.busy = true; loginStep.err = ""; renderReglages();
-      try { await SB.verify(loginStep.email, code); loginStep.sent = false; toast("Connectée ✔"); sync(); } catch (err) { loginStep.err = err.message; }
+      try { await SB.verify(loginStep.email, code); loginStep.sent = false; toast("Connectée ✔"); sync(); } catch (err) { loginStep.err = frErr(err.message); }
       loginStep.busy = false; renderReglages(); break;
     }
   }
@@ -555,11 +583,29 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* ------------------------------------------------------------------ démarrage */
-function readMagicLink() {
-  if (!location.hash.includes("access_token")) return;
+function frErr(m) {
+  if (/invalid login credentials/i.test(m)) return "E-mail ou mot de passe incorrect. Si vous n'avez pas encore de mot de passe, utilisez « Recevoir un lien de connexion ».";
+  if (/rate limit|security purposes|seconds/i.test(m)) return "Trop de demandes rapprochées : patientez une minute avant de réessayer.";
+  if (/expired|invalid/i.test(m) && /otp|token|link/i.test(m)) return "Ce lien ou ce code a expiré. Demandez-en un nouveau.";
+  if (/password/i.test(m) && /should|least|weak/i.test(m)) return "Mot de passe trop court ou trop simple.";
+  if (/same.*password|different from the old/i.test(m)) return "C'est déjà votre mot de passe actuel.";
+  if (/failed to fetch|network/i.test(m)) return "Pas de connexion internet.";
+  return m;
+}
+
+async function readMagicLink() {
+  if (!location.hash) return;
   const p = new URLSearchParams(location.hash.slice(1));
-  SB.setSession({ access_token: p.get("access_token"), refresh_token: p.get("refresh_token"), expires_in: p.get("expires_in"), expires_at: +p.get("expires_at") || undefined, user: { email: loginStep.email } });
   history.replaceState(null, "", location.pathname);
+  if (p.get("error") || p.get("error_code")) {
+    S.tab = "reglages";
+    loginStep.err = /expired/i.test(p.get("error_code") + p.get("error_description")) ? "Ce lien a expiré. Demandez-en un nouveau ci-dessous." : "Le lien n'a pas fonctionné : " + (p.get("error_description") || p.get("error"));
+    return;
+  }
+  if (!p.get("access_token")) return;
+  SB.setSession({ access_token: p.get("access_token"), refresh_token: p.get("refresh_token"), expires_in: p.get("expires_in"), expires_at: +p.get("expires_at") || undefined, user: { email: loginStep.email } });
+  S.tab = "reglages"; loginStep.fromLink = true;
+  try { const u = await SB.api("/auth/v1/user"); S.session.email = u.email; save(); } catch {}
 }
 
 async function warmCache() { // précharge toutes les listes pour l'usage hors ligne
@@ -568,7 +614,7 @@ async function warmCache() { // précharge toutes les listes pour l'usage hors l
 }
 
 (async function start() {
-  readMagicLink();
+  await readMagicLink();
   render();
   try { await loadIndex(); } catch { main.innerHTML = `<p class="empty">Impossible de charger la liste des espèces.<br>Vérifiez la connexion puis rechargez.</p>`; return; }
   render();
@@ -577,6 +623,10 @@ async function warmCache() { // précharge toutes les listes pour l'usage hors l
   window.addEventListener("online", sync);
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && sync());
   if ("serviceWorker" in navigator) {
+    const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { // nouvelle version installée : on recharge une fois
+      if (hadController && !reloaded && !S.chosen) { reloaded = true; location.reload(); }
+    });
     navigator.serviceWorker.register("sw.js").then(() => (window.requestIdleCallback || setTimeout)(warmCache, 3000)).catch(() => {});
   }
 })();
