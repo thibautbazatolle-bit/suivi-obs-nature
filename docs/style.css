@@ -208,23 +208,21 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 /* bilan */
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .input.mini { width: auto; height: 38px; font-size: 15px; padding: 0 32px 0 10px; background-position: calc(100% - 18px) 16px, calc(100% - 13px) 16px; }
-.carte { display: block; width: 100%; height: auto; }
-.carte path { stroke: var(--carte); stroke-width: 1.2; stroke-linejoin: round; cursor: pointer; }
-.carte path.sel { stroke: var(--encre); stroke-width: 3; }
-.carte .encart { fill: var(--carte); stroke: var(--trait); stroke-width: 1.5; }
-.carte .encart-lb { font-size: 26px; fill: var(--gris); paint-order: stroke; stroke: var(--carte); stroke-width: 6px; stroke-linejoin: round; }
+.viz { position: relative; }
+.viz img { display: block; width: 100%; height: auto; }
+.viz .hit { position: absolute; inset: 0; width: 100%; height: 100%; }
+.viz .hit path { fill: transparent; cursor: pointer; }
+.viz .encart-lb { font-size: 24px; fill: var(--gris); }
 .legende { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; font-size: 13px; margin-top: 6px; }
 .legende span { display: inline-flex; align-items: center; gap: 5px; }
-.legende i, .yv i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.sw { display: inline-block; width: 12px; height: 12px; vertical-align: middle; }
+.note.warn { background: var(--danger-bg); color: var(--encre); padding: 8px 12px; border-radius: 10px; margin: 0 0 12px; }
 .dept-info { margin-top: 8px; padding: 9px 12px; background: var(--papier); border-radius: 10px; font-size: 14.5px; }
 .dept-info details { margin-top: 4px; }
 .dept-info summary, .tableau summary { color: var(--vert-2); font-size: 14px; cursor: pointer; }
 .yv { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; white-space: nowrap; }
-.graph { display: block; width: 100%; height: auto; margin-top: 6px; }
+.graph { margin-top: 6px; }
 .graph .ax { font-size: 10.5px; fill: var(--gris); }
-.graph .grid { stroke: var(--trait); stroke-width: 1; }
-.graph .base { stroke: var(--axe); stroke-width: 1; }
-.graph .mois-sel { fill: var(--vert-clair); }
 .tableau { margin-top: 8px; }
 .tableau table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 6px; }
 .tableau th, .tableau td { padding: 5px 6px; border-bottom: 1px solid var(--trait); text-align: right; }

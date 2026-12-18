@@ -433,7 +433,7 @@ function renderAnnee() {
     : (a, b) => b.derniere_date.localeCompare(a.derniere_date));
   const lieuTxt = (d, l) => [d ? deptLabel(d) : "", l || ""].filter(Boolean).join(" · ");
 
-  main.innerHTML = `
+  main.innerHTML = `${S.session ? "" : `<p class="note warn">Vous n'êtes pas connectée sur ce navigateur : seules les observations faites ici apparaissent. Connectez-vous dans Réglages pour tout retrouver.</p>`}
     <div class="yearsel">
       <div class="stats"><span class="n">${rows.length}</span><span class="muted">espèce${rows.length > 1 ? "s" : ""} en ${S.year}</span></div>
       <select id="y" class="input">${years.map((y) => `<option ${y === S.year ? "selected" : ""}>${y}</option>`).join("")}</select>
@@ -510,6 +510,43 @@ const YEAR_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#00
 const MAP_COLORS = ["#c7e9c0", "#a1d99b", "#74c476", "#31a354", "#006d2c"]; // vert, du plus clair (peu) au plus foncé (beaucoup)
 const plural = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
 
+/* Les couleurs des graphiques sont peintes dans des images (PNG) : le « mode sombre » forcé de certains
+   navigateurs (Samsung Internet…) recolore le HTML et le SVG, mais laisse les images intactes. */
+const isDark = () => matchMedia("(prefers-color-scheme: dark)").matches;
+const swatchCache = {};
+function swatch(color) {
+  if (!swatchCache[color]) {
+    const c = document.createElement("canvas"); c.width = c.height = 36;
+    const x = c.getContext("2d"); x.fillStyle = color; x.beginPath(); x.roundRect(0, 0, 36, 36, 8); x.fill();
+    swatchCache[color] = c.toDataURL("image/png");
+  }
+  return `<img class="sw" src="${swatchCache[color]}" alt="">`;
+}
+function paintMap(img, fills, sel) {
+  const [, , W, H] = VIEWBOX.split(" ").map(Number);
+  const c = document.createElement("canvas"); c.width = W; c.height = Math.ceil(H);
+  const x = c.getContext("2d"); x.lineJoin = "round";
+  const layer = (paths) => {
+    const P = Object.entries(paths).map(([code, d]) => [code, new Path2D(d)]);
+    x.globalCompositeOperation = "source-over";
+    for (const [code, p] of P) { x.fillStyle = fills(code); x.fill(p); }
+    x.globalCompositeOperation = "destination-out"; x.lineWidth = 2.2;   // frontières transparentes
+    for (const [, p] of P) x.stroke(p);
+    x.globalCompositeOperation = "source-over";
+    for (const [code, p] of P) if (code === sel) { x.strokeStyle = "#e07b1f"; x.lineWidth = 6; x.stroke(p); }
+  };
+  layer(PATHS);
+  x.strokeStyle = "rgba(150,145,128,.8)"; x.lineWidth = 2;
+  x.beginPath(); x.roundRect(INSET.x, INSET.y, INSET.w, INSET.h, 8); x.stroke();
+  layer(INSET_PATHS);
+  img.src = c.toDataURL("image/png");
+}
+function paintBars(img, W, H, draw) {
+  const k = 3, c = document.createElement("canvas"); c.width = W * k; c.height = H * k;
+  const x = c.getContext("2d"); x.scale(k, k); draw(x);
+  img.src = c.toDataURL("image/png");
+}
+
 function groupOptions() {
   // groupes présents dans les observations, dans l'ordre de l'arborescence
   const taxa = {};
@@ -545,11 +582,11 @@ function renderBilan() {
   const edges = []; // bornes hautes de chaque classe
   for (let i = 1; i <= nb; i++) { const e = Math.ceil((max * i) / nb); if (!edges.includes(e)) edges.push(e); }
   const colors = edges.map((_, i) => MAP_COLORS[edges.length === 1 ? MAP_COLORS.length - 1 : Math.round((i * (MAP_COLORS.length - 1)) / (edges.length - 1))]);
-  const fillOf = (d) => { const n = counts[d] || 0; if (!n) return "var(--vide)"; return colors[edges.findIndex((e) => n <= e)]; };
-  const dpath = (code, d) => `<path d="${d}" style="fill:${fillOf(code)}" class="${S.bDept === code ? "sel" : ""}" data-act="bdept" data-d="${code}"><title>${esc(deptLabel(code))} : ${plural(counts[code] || 0, "espèce")}</title></path>`;
+  const fillOf = (d) => { const n = counts[d] || 0; if (!n) return "rgba(150,145,128,.32)"; /* gris translucide : lisible sur fond clair ou sombre */ return colors[edges.findIndex((e) => n <= e)]; };
+  const dpath = (code, d) => `<path d="${d}" data-act="bdept" data-d="${code}"><title>${esc(deptLabel(code))} : ${plural(counts[code] || 0, "espèce")}</title></path>`;
   const sel = S.bDept && Object.keys(PATHS).includes(S.bDept) ? S.bDept : null;
   const selNames = sel && byDept[sel] ? [...byDept[sel].values()].sort((a, b) => a.localeCompare(b, "fr")) : [];
-  const legend = edges.map((e, i) => { const lo = i ? edges[i - 1] + 1 : 1; return `<span><i style="background:${colors[i]}"></i>${lo === e ? e : lo + "–" + e}</span>`; }).join("");
+  const legend = edges.map((e, i) => { const lo = i ? edges[i - 1] + 1 : 1; return `<span>${swatch(colors[i])}${lo === e ? e : lo + "–" + e}</span>`; }).join("");
   const unknownDept = new Set(mapObs.filter((o) => !o.dept).map((o) => o.cd_ref)).size;
 
   const carte = `
@@ -559,12 +596,12 @@ function renderBilan() {
           <option value="all" ${S.bYear === "all" ? "selected" : ""}>Toutes les années</option>
           ${allYears.slice().reverse().map((y) => `<option value="${y}" ${+S.bYear === y ? "selected" : ""}>${y}</option>`).join("")}
         </select></div>
-      <svg class="carte" viewBox="${VIEWBOX}" role="img" aria-label="Carte du nombre d'espèces par département">
-        ${Object.entries(PATHS).map(([c, d]) => dpath(c, d)).join("")}
-        <rect x="${INSET.x}" y="${INSET.y}" width="${INSET.w}" height="${INSET.h}" rx="8" class="encart"/>
-        ${Object.entries(INSET_PATHS).map(([c, d]) => dpath(c, d)).join("")}
-        <text x="${INSET.x}" y="${INSET.y + INSET.h + 28}" class="encart-lb">Paris et petite couronne</text>
-      </svg>
+      <div class="viz"><img id="map-img" alt="Carte du nombre d'espèces par département">
+        <svg class="hit" viewBox="${VIEWBOX}">
+          ${Object.entries(PATHS).map(([c, d]) => dpath(c, d)).join("")}
+          ${Object.entries(INSET_PATHS).map(([c, d]) => dpath(c, d)).join("")}
+          <text x="${INSET.x}" y="${INSET.y + INSET.h + 28}" class="encart-lb">Paris et petite couronne</text>
+        </svg></div>
       ${max ? `<div class="legende"><span class="muted">espèces :</span>${legend}</div>` : `<p class="note" style="text-align:center">Aucune observation avec un département pour ce choix.</p>`}
       ${sel ? `<div class="dept-info"><b>${esc(deptLabel(sel))}</b> : ${plural(counts[sel] || 0, "espèce")}${S.bYear === "all" ? "" : " en " + S.bYear}
          ${selNames.length ? `<details><summary>Voir les espèces</summary><p class="note">${selNames.map(esc).join(", ")}</p></details>` : ""}</div>`
@@ -587,29 +624,33 @@ function renderBilan() {
   const W = 360, H = 210, L = 30, R = 6, T = 10, B = 24, pw = W - L - R, ph = H - T - B, gw = pw / 12;
   const n = Math.max(1, years.length), bw = Math.max(2, (gw - 6 - 2 * (n - 1)) / n);
   const yOf = (v) => T + ph - (v / top) * ph;
-  const bar = (x, v, c) => {
-    if (!v) return "";
-    const y = yOf(v), h = T + ph - y, rr = Math.min(3, bw / 2, h);
-    return `<path d="M${x},${T + ph}V${y + rr}Q${x},${y} ${x + rr},${y}H${x + bw - rr}Q${x + bw},${y} ${x + bw},${y + rr}V${T + ph}Z" fill="${c}"/>`;
+  const drawBars = (x) => { // grille, mois sélectionné et barres, peints dans l'image
+    for (let v = 0; v <= top; v += step) {
+      x.fillStyle = v ? "rgba(140,140,130,.35)" : "rgba(140,140,130,.9)"; x.fillRect(L, yOf(v) - 0.5, pw, 1);
+    }
+    if (S.bMonth != null) { x.fillStyle = "rgba(110,170,120,.22)"; x.fillRect(L + S.bMonth * gw + 1, T, gw - 2, ph); }
+    MOIS.forEach((_, m) => years.forEach((y, i) => {
+      const v = val(y, m); if (!v) return;
+      const bx = L + m * gw + 3 + i * (bw + 2), by = yOf(v);
+      x.fillStyle = colorOf(y); x.beginPath(); x.roundRect(bx, by, bw, T + ph - by, [Math.min(3, bw / 2), Math.min(3, bw / 2), 0, 0]); x.fill();
+    }));
   };
   let g = "";
-  for (let v = 0; v <= top; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${yOf(v)}" y2="${yOf(v)}" class="${v ? "grid" : "base"}"/><text x="${L - 5}" y="${yOf(v) + 4}" class="ax" text-anchor="end">${v}</text>`;
+  for (let v = 0; v <= top; v += step) g += `<text x="${L - 5}" y="${yOf(v) + 4}" class="ax" text-anchor="end">${v}</text>`;
   MOIS.forEach((lb, m) => {
     const x0 = L + m * gw;
-    if (S.bMonth === m) g += `<rect x="${x0 + 1}" y="${T}" width="${gw - 2}" height="${ph}" class="mois-sel"/>`;
-    years.forEach((y, i) => { g += bar(x0 + 3 + i * (bw + 2), val(y, m), colorOf(y)); });
     g += `<text x="${x0 + gw / 2}" y="${H - 7}" class="ax" text-anchor="middle">${MOIS_C[m]}</text>`;
     g += `<rect x="${x0}" y="0" width="${gw}" height="${H}" fill="transparent" data-act="bmonth" data-m="${m}"/>`;
   });
   const monthInfo = S.bMonth != null
-    ? `<div class="dept-info"><b>${MOIS_L[S.bMonth]}</b> : ${years.map((y) => `<span class="yv"><i style="background:${colorOf(y)}"></i>${y} : ${val(y, S.bMonth)}</span>`).join(" ")}</div>`
+    ? `<div class="dept-info"><b>${MOIS_L[S.bMonth]}</b> : ${years.map((y) => `<span class="yv">${swatch(colorOf(y))}${y} : ${val(y, S.bMonth)}</span>`).join(" ")}</div>`
     : `<p class="note" style="text-align:center;margin:6px 0 0">Touchez un mois pour voir les chiffres.</p>`;
   const graph = `
     <div class="card">
       <div class="section-title" style="margin-top:0">Espèces différentes vues chaque mois</div>
       ${years.length ? `
-      <div class="legende">${years.map((y) => `<span><i style="background:${colorOf(y)}"></i>${y} <span class="muted">· ${plural(perYear[y]?.size || 0, "espèce")}</span></span>`).join("")}</div>
-      <svg class="graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Nombre d'espèces par mois et par année">${g}</svg>
+      <div class="legende">${years.map((y) => `<span>${swatch(colorOf(y))}${y} <span class="muted">· ${plural(perYear[y]?.size || 0, "espèce")}</span></span>`).join("")}</div>
+      <div class="viz graph"><img id="bars-img" alt="Nombre d'espèces par mois et par année"><svg class="hit" viewBox="0 0 ${W} ${H}">${g}</svg></div>
       ${monthInfo}
       <details class="tableau"><summary>Voir le tableau</summary>
         <table><thead><tr><th></th>${years.map((y) => `<th>${y}</th>`).join("")}</tr></thead>
@@ -622,7 +663,10 @@ function renderBilan() {
     <select id="b-group" class="input" style="margin-bottom:12px">
       ${opts.map(([id, lb, nbt, depth]) => `<option value="${id}" ${S.bFilter === id ? "selected" : ""}>${"\u00a0\u00a0\u00a0".repeat(depth)}${esc(lb)} (${nbt})</option>`).join("")}
     </select>
+    ${S.session ? "" : `<p class="note warn">Vous n'êtes pas connectée sur ce navigateur : seules les observations faites ici sont comptées. Connectez-vous dans Réglages pour tout retrouver.</p>`}
     ${carte}${graph}`;
+  paintMap($("#map-img"), fillOf, sel);
+  if ($("#bars-img")) paintBars($("#bars-img"), W, H, drawBars);
   $("#b-group").addEventListener("change", (e) => { S.bFilter = e.target.value; renderBilan(); });
   $("#b-year").addEventListener("change", (e) => { S.bYear = e.target.value; renderBilan(); });
 }
