@@ -16,7 +16,9 @@ L'application est faite pour le téléphone, s'installe depuis le navigateur et 
 ## Stockage des observations
 
 - Chaque saisie est enregistrée **immédiatement sur le téléphone**, puis envoyée à Supabase dès que le réseau est là.
-- La base garde **une ligne par espèce et par année** : première et dernière observation (date, département, lieu).
+- La base garde **toutes les observations** (table `observations`) : une par espèce, jour et département (les doublons sont fusionnés).
+- La table `especes_annee` (première et dernière observation par espèce et par an) est recalculée automatiquement.
+- L'onglet **Bilan** compare les années : carte du nombre d'espèces par département et nombre d'espèces par mois, filtrables par groupe.
 - Les lieux saisis sont mémorisés pour l'autocomplétion.
 
 ## Mettre à jour TAXREF (une fois par an)
@@ -27,7 +29,7 @@ L'application est faite pour le téléphone, s'installe depuis le navigateur et 
 
 ## Configurer Supabase
 
-1. Supabase > SQL Editor : exécuter `supabase/schema.sql`.
+1. Supabase > SQL Editor : exécuter `supabase/schema.sql`, puis `supabase/migration_2_observations.sql`.
 2. Supabase > Authentication > URL Configuration : mettre l'adresse GitHub Pages de l'application dans *Site URL*.
 3. Supabase > Authentication > Email Templates > *Magic Link* : ajouter `{{ .Token }}` dans le message, pour recevoir un code à 6 chiffres
    (indispensable sur iPhone quand l'app est installée sur l'écran d'accueil).
@@ -38,3 +40,8 @@ L'application est faite pour le téléphone, s'installe depuis le navigateur et 
 ```
 cd docs && python3 -m http.server 8000
 ```
+
+## Carte
+
+`docs/carte-departements.js` contient les contours simplifiés des départements, issus de
+[france-geojson](https://github.com/gregoiredavid/france-geojson) (données IGN / Etalab, Licence Ouverte).

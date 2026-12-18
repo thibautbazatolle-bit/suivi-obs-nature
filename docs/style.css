@@ -43,7 +43,7 @@ main { max-width: 640px; margin: 0 auto; padding: 14px 14px 24px; outline: none;
 
 .tabs {
   position: fixed; inset: auto 0 0 0; z-index: 10;
-  display: grid; grid-template-columns: repeat(3, 1fr);
+  display: grid; grid-template-columns: repeat(4, 1fr);
   padding-bottom: var(--safe-b);
   background: var(--carte); border-top: 1px solid var(--trait);
 }
@@ -153,3 +153,55 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .kv dd { margin: 0; }
 .note { font-size: 13.5px; color: var(--gris); line-height: 1.45; }
 .empty { text-align: center; color: var(--gris); padding: 40px 10px; }
+
+/* saisie compacte : tout tient sur un écran */
+.chosen.compact { padding: 12px 14px; }
+.chosen.compact .v { font-size: 20px; line-height: 1.2; }
+.chosen.compact .s { font-size: 14px; }
+.chosen.compact .info { margin-top: 4px; font-size: 13.5px; }
+.card.form { padding: 4px 14px 12px; }
+.card.form label.fld { margin: 10px 0 5px; }
+.row-dd { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 10px; }
+.row-dd .input { padding: 0 10px; font-size: 16px; min-width: 0; }
+.row-dd select.input { padding-right: 26px; text-overflow: ellipsis; background-position: calc(100% - 15px) 22px, calc(100% - 10px) 22px; }
+.card.form .sugg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.card.form .sugg::-webkit-scrollbar { display: none; }
+.card.form .sugg button { white-space: nowrap; }
+.form-actions {
+  position: sticky; bottom: calc(68px + var(--safe-b)); z-index: 4;
+  display: grid; grid-template-columns: 1fr 2fr; gap: 10px;
+  margin: 0 -14px -24px; padding: 10px 14px 12px; background: var(--papier);
+}
+.form-actions .btn { margin-top: 0; }
+
+/* détail d'une espèce */
+.obslist { list-style: none; margin: 0 0 4px; padding: 0; }
+.obslist li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--trait); font-size: 14.5px; }
+.obslist .x { flex: none; border: 0; background: var(--papier); color: var(--gris); border-radius: 99px; min-width: 38px; height: 34px; padding: 0 10px; }
+.obslist .x.armed { background: #f3e1dd; color: var(--rouge); font-size: 13px; }
+
+/* bilan */
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.input.mini { width: auto; height: 38px; font-size: 15px; padding: 0 32px 0 10px; background-position: calc(100% - 18px) 16px, calc(100% - 13px) 16px; }
+.carte { display: block; width: 100%; height: auto; }
+.carte path { stroke: #fffdf7; stroke-width: 1.2; stroke-linejoin: round; cursor: pointer; }
+.carte path.sel { stroke: var(--encre); stroke-width: 3; }
+.carte .encart { fill: var(--carte); stroke: var(--trait); stroke-width: 1.5; }
+.carte .encart-lb { font-size: 26px; fill: var(--gris); paint-order: stroke; stroke: var(--carte); stroke-width: 6px; stroke-linejoin: round; }
+.legende { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; font-size: 13px; margin-top: 6px; }
+.legende span { display: inline-flex; align-items: center; gap: 5px; }
+.legende i, .yv i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.dept-info { margin-top: 8px; padding: 9px 12px; background: var(--papier); border-radius: 10px; font-size: 14.5px; }
+.dept-info details { margin-top: 4px; }
+.dept-info summary, .tableau summary { color: var(--vert-2); font-size: 14px; cursor: pointer; }
+.yv { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; white-space: nowrap; }
+.graph { display: block; width: 100%; height: auto; margin-top: 6px; }
+.graph .ax { font-size: 10.5px; fill: var(--gris); }
+.graph .grid { stroke: var(--trait); stroke-width: 1; }
+.graph .base { stroke: #b9b3a3; stroke-width: 1; }
+.graph .mois-sel { fill: var(--vert-clair); }
+.tableau { margin-top: 8px; }
+.tableau table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 6px; }
+.tableau th, .tableau td { padding: 5px 6px; border-bottom: 1px solid var(--trait); text-align: right; }
+.tableau th:first-child, .tableau td:first-child { text-align: left; }
+.tableau .tot td { font-weight: 600; }

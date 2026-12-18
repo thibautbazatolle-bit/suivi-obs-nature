@@ -1,8 +1,8 @@
 // Service worker : l'application et les listes d'espèces fonctionnent hors ligne.
-const VERSION = "v3";
+const VERSION = "v4";
 const SHELL = `son-shell-${VERSION}`;
 const DATA = `son-data-${VERSION}`;
-const SHELL_FILES = ["./", "index.html", "style.css", "app.js", "config.js", "departements.js",
+const SHELL_FILES = ["./", "index.html", "style.css", "app.js", "config.js", "departements.js", "carte-departements.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/logo-96.png", "icons/rat.png", "data/taxref/index.json"];
 
 self.addEventListener("install", (e) => {
