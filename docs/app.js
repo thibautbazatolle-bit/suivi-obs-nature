@@ -507,7 +507,7 @@ const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août"
 const MOIS_C = ["jan", "fév", "mar", "avr", "mai", "juin", "juil", "août", "sep", "oct", "nov", "déc"];
 const MOIS_L = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const YEAR_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
-const MAP_COLORS = ["#d4e6cc", "#a5cc9a", "#6fa874", "#3d7f51", "#1f5734"]; // vert, du plus clair au plus foncé
+const MAP_COLORS = ["#c7e9c0", "#a1d99b", "#74c476", "#31a354", "#006d2c"]; // vert, du plus clair (peu) au plus foncé (beaucoup)
 const plural = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
 
 function groupOptions() {
@@ -545,8 +545,8 @@ function renderBilan() {
   const edges = []; // bornes hautes de chaque classe
   for (let i = 1; i <= nb; i++) { const e = Math.ceil((max * i) / nb); if (!edges.includes(e)) edges.push(e); }
   const colors = edges.map((_, i) => MAP_COLORS[edges.length === 1 ? MAP_COLORS.length - 1 : Math.round((i * (MAP_COLORS.length - 1)) / (edges.length - 1))]);
-  const fillOf = (d) => { const n = counts[d] || 0; if (!n) return "#ebe7dc"; return colors[edges.findIndex((e) => n <= e)]; };
-  const dpath = (code, d) => `<path d="${d}" fill="${fillOf(code)}" class="${S.bDept === code ? "sel" : ""}" data-act="bdept" data-d="${code}"><title>${esc(deptLabel(code))} : ${plural(counts[code] || 0, "espèce")}</title></path>`;
+  const fillOf = (d) => { const n = counts[d] || 0; if (!n) return "var(--vide)"; return colors[edges.findIndex((e) => n <= e)]; };
+  const dpath = (code, d) => `<path d="${d}" style="fill:${fillOf(code)}" class="${S.bDept === code ? "sel" : ""}" data-act="bdept" data-d="${code}"><title>${esc(deptLabel(code))} : ${plural(counts[code] || 0, "espèce")}</title></path>`;
   const sel = S.bDept && Object.keys(PATHS).includes(S.bDept) ? S.bDept : null;
   const selNames = sel && byDept[sel] ? [...byDept[sel].values()].sort((a, b) => a.localeCompare(b, "fr")) : [];
   const legend = edges.map((e, i) => { const lo = i ? edges[i - 1] + 1 : 1; return `<span><i style="background:${colors[i]}"></i>${lo === e ? e : lo + "–" + e}</span>`; }).join("");

@@ -1,5 +1,5 @@
 // Service worker : l'application et les listes d'espèces fonctionnent hors ligne.
-const VERSION = "v4";
+const VERSION = "v5";
 const SHELL = `son-shell-${VERSION}`;
 const DATA = `son-data-${VERSION}`;
 const SHELL_FILES = ["./", "index.html", "style.css", "app.js", "config.js", "departements.js", "carte-departements.js",
